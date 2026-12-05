@@ -42,6 +42,26 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Set the Android launcher app name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          values_dir = Path("mahal-app/android/app/src/main/res")
+          updated = 0
+          for path in values_dir.glob("values*/strings.xml"):
+              tree = ET.parse(path)
+              root = tree.getroot()
+              for item in root.findall("string"):
+                  if item.get("name") == "app_name":
+                      item.text = "إدارتي المالية"
+                      updated += 1
+              tree.write(path, encoding="utf-8", xml_declaration=True)
+          if updated == 0:
+              raise SystemExit("Could not find Android app_name string to update")
+          print(f"Updated app_name in {updated} Android resource file(s)")
+
       - name: Apply the repository brand to Android launcher icons
         run: |
           sudo apt-get update
