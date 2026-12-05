@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -75,9 +75,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: mahal-app-debug
           path: mahal-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mahal-app/android/app/build/outputs/apk/debug/app-debug.apk mahal-app.apk
+          gh release create "android-${GITHUB_RUN_NUMBER}" mahal-app.apk \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Android APK build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automatically built Android APK." \
+            --latest
