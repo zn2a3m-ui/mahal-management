@@ -48,7 +48,7 @@ jobs:
           sudo apt-get install -y librsvg2-bin
           RES="mahal-app/android/app/src/main/res"
           mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
-          rsvg-convert -w 1024 -h 1024 brand/logo.svg > /tmp/mahal-icon.png
+          rsvg-convert -w 1024 -h 1024 brand/wallet-icon.svg > /tmp/mahal-icon.png
           # Use the complete approved brand artwork as a single raster launcher icon.
           # Remove adaptive-icon XML so Android cannot substitute or crop a generated foreground layer.
           rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
@@ -57,7 +57,7 @@ jobs:
             density="${spec%%:*}"
             pixels="${spec##*:}"
             mkdir -p "$RES/mipmap-$density"
-            rsvg-convert -w "$pixels" -h "$pixels" brand/logo.svg > "$RES/mipmap-$density/ic_launcher.png"
+            rsvg-convert -w "$pixels" -h "$pixels" brand/wallet-icon.svg > "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
 
