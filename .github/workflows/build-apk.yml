@@ -59,15 +59,15 @@ jobs:
 
           path = Path("mahal-app/www/index.html")
           html = path.read_text(encoding="utf-8")
-          pattern = re.compile(r'(<header\b[^>]*>[\s\S]*?)إدارة المحل([\s\S]*?</header>)', re.I)
+          pattern = re.compile(r'(<h1\b[^>]*>[\s\S]*?)إدارة المحل([\s\S]*?</h1>)', re.I)
           updated, count = pattern.subn(r'\1إدارتي المالية\2', html, count=1)
           if count != 1:
-              raise SystemExit(f"Expected exactly one visible header title 'إدارة المحل'; found {count}. No APK will be published.")
+              raise SystemExit(f"Expected exactly one visible h1 title 'إدارة المحل'; found {count}. No APK will be published.")
           path.write_text(updated, encoding="utf-8")
           verify = path.read_text(encoding="utf-8")
-          if "إدارتي المالية" not in verify or "إدارة المحل" in re.sub(r'<header\b[^>]*>[\s\S]*?</header>', '', verify, count=1, flags=re.I):
+          if "إدارتي المالية" not in verify or "إدارة المحل" in re.sub(r'<h1\b[^>]*>[\s\S]*?</h1>', '', verify, count=1, flags=re.I):
               raise SystemExit("Post-change title verification failed. No APK will be published.")
-          print("Verified the single in-app header title: إدارة المحل -> إدارتي المالية")
+          print("Verified the single in-app h1 title: إدارة المحل -> إدارتي المالية")
           PY
 
       - name: Install dependencies and prepare Android
