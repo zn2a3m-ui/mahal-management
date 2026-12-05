@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "mahal-app.zip"
+      - "brand/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -40,6 +41,33 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+
+      - name: Apply the repository brand to Android launcher icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          RES="mahal-app/android/app/src/main/res"
+          mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
+          rsvg-convert -w 1024 -h 1024 brand/logo.svg > /tmp/mahal-icon.png
+          sed '/<rect width="1024" height="1024" rx="230" fill="url(#g)"\/>/d' brand/logo.svg > /tmp/mahal-foreground.svg
+          rsvg-convert -w 432 -h 432 /tmp/mahal-foreground.svg > "$RES/drawable/ic_launcher_foreground.png"
+          for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density="${spec%%:*}"
+            pixels="${spec##*:}"
+            mkdir -p "$RES/mipmap-$density"
+            convert /tmp/mahal-icon.png -resize "${pixels}x${pixels}" "$RES/mipmap-$density/ic_launcher.png"
+            cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
+          done
+          cat > "$RES/values/ic_launcher_background.xml" <<'EOF'
+          <resources><color name="ic_launcher_background">#0A4F4A</color></resources>
+          EOF
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
 
       - name: Build debug APK
         working-directory: mahal-app/android
