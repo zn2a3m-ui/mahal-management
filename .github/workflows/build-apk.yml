@@ -49,7 +49,7 @@ jobs:
           RES="mahal-app/android/app/src/main/res"
           mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
           rsvg-convert -w 1024 -h 1024 brand/logo.svg > /tmp/mahal-icon.png
-          sed '/<rect width="1024" height="1024" rx="230" fill="url(#g)"\/>/d' brand/logo.svg > /tmp/mahal-foreground.svg
+          sed 's@<rect width="1024" height="1024" rx="230" fill="url(#g)"/>@@' brand/logo.svg > /tmp/mahal-foreground.svg
           rsvg-convert -w 432 -h 432 /tmp/mahal-foreground.svg > "$RES/drawable/ic_launcher_foreground.png"
           for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${spec%%:*}"
