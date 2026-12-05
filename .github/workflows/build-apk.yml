@@ -55,7 +55,7 @@ jobs:
             density="${spec%%:*}"
             pixels="${spec##*:}"
             mkdir -p "$RES/mipmap-$density"
-            convert /tmp/mahal-icon.png -resize "${pixels}x${pixels}" "$RES/mipmap-$density/ic_launcher.png"
+            rsvg-convert -w "$pixels" -h "$pixels" brand/logo.svg > "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
           cat > "$RES/values/ic_launcher_background.xml" <<'EOF'
