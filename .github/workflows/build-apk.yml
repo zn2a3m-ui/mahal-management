@@ -50,6 +50,7 @@ jobs:
 
           app = "إدارتي المالية"
           android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
           manifest = Path("mahal-app/android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(manifest)
           root = tree.getroot()
