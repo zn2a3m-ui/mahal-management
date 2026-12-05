@@ -46,7 +46,7 @@ jobs:
               for pattern in (r"<title[^>]*>(.*?)</title>", r"<h1[^>]*>(.*?)</h1>", r"<header[^>]*>(.*?)</header>"):
                   for match in re.finditer(pattern, data, re.I | re.S):
                       value = re.sub(r"<[^>]+>", " ", match.group(1))
-                      value = re.sub(r"\\s+", " ", value).strip()
+                      value = re.sub(r"\s+", " ", value).strip()
                       if value:
                           print("VISIBLE_TITLE_CANDIDATE:", value[:300])
           PY
@@ -59,14 +59,15 @@ jobs:
 
           path = Path("mahal-app/www/index.html")
           html = path.read_text(encoding="utf-8")
-          pattern = re.compile(r'(<header\\b[^>]*>[\\s\\S]*?)إدارة المحل([\\s\\S]*?</header>)', re.I)
-          updated, count = pattern.subn(r'\\1إدارتي المالية\\2', html, count=1)
+          pattern = re.compile(r'(<header\b[^>]*>[\s\S]*?)إدارة المحل([\s\S]*?</header>)', re.I)
+          updated, count = pattern.subn(r'\1إدارتي المالية\2', html, count=1)
           if count != 1:
-              raise SystemExit(f"Expected the visible header to contain 'إدارة المحل'; found {count}. No APK will be published.")
-          if "إدارتي المالية" not in updated:
-              raise SystemExit("Approved title verification failed")
+              raise SystemExit(f"Expected exactly one visible header title 'إدارة المحل'; found {count}. No APK will be published.")
           path.write_text(updated, encoding="utf-8")
-          print("Changed the single in-app header: إدارة المحل -> إدارتي المالية")
+          verify = path.read_text(encoding="utf-8")
+          if "إدارتي المالية" not in verify or "إدارة المحل" in re.sub(r'<header\b[^>]*>[\s\S]*?</header>', '', verify, count=1, flags=re.I):
+              raise SystemExit("Post-change title verification failed. No APK will be published.")
+          print("Verified the single in-app header title: إدارة المحل -> إدارتي المالية")
           PY
 
       - name: Install dependencies and prepare Android
@@ -123,7 +124,6 @@ jobs:
           with Image.open(source) as im:
               im.load()
               im = im.convert("RGB")
-              # Trim the damaged strip at the bottom of the uploaded wallet JPEG.
               width, height = im.size
               im = im.crop((0, 0, width, int(height * 0.92)))
               im = im.resize((1024, 1024), Image.Resampling.LANCZOS)
