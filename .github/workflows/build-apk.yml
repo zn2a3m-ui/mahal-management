@@ -88,7 +88,12 @@ jobs:
           clean = Path("/tmp/approved-wallet-icon.png")
           with Image.open(source) as im:
               im.load()
-              im.convert("RGB").save(clean, format="PNG", optimize=True)
+              im = im.convert("RGB")
+              # Trim the damaged strip at the bottom of the uploaded wallet JPEG.
+              width, height = im.size
+              im = im.crop((0, 0, width, int(height * 0.92)))
+              im = im.resize((1024, 1024), Image.Resampling.LANCZOS)
+              im.save(clean, format="PNG", optimize=True)
 
           res = Path("mahal-app/android/app/src/main/res")
           (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
