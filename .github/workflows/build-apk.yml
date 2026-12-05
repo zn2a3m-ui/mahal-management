@@ -35,6 +35,22 @@ jobs:
           test -f mahal-app/www/index.html
           test -f mahal-app/package.json
 
+      - name: Inspect the app's existing visible title before changing it
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for path in Path("mahal-app/www").rglob("*.html"):
+              data = path.read_text(encoding="utf-8", errors="replace")
+              print(f"HTML_FILE: {path}")
+              for pattern in (r"<title[^>]*>(.*?)</title>", r"<h1[^>]*>(.*?)</h1>", r"<header[^>]*>(.*?)</header>"):
+                  for match in re.finditer(pattern, data, re.I | re.S):
+                      value = re.sub(r"<[^>]+>", " ", match.group(1))
+                      value = re.sub(r"\\s+", " ", value).strip()
+                      if value:
+                          print("VISIBLE_TITLE_CANDIDATE:", value[:300])
+          PY
+
       - name: Install dependencies and prepare Android
         working-directory: mahal-app
         run: |
