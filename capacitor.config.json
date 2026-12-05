@@ -1,7 +1,9 @@
 {
   "appId": "com.mahal.management",
-  "appName": "إدارة المحل",
+  "appName": "إدارتي المالية",
   "webDir": "www",
   "backgroundColor": "#0A4F4A",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  }
 }
