@@ -45,10 +45,10 @@ jobs:
       - name: Apply the repository brand to Android launcher icons
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
+          sudo apt-get install -y imagemagick
           RES="mahal-app/android/app/src/main/res"
           mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
-          rsvg-convert -w 1024 -h 1024 brand/wallet-icon.svg > /tmp/mahal-icon.png
+          # Resize the exact approved wallet artwork for each Android launcher density.
           # Use the complete approved brand artwork as a single raster launcher icon.
           # Remove adaptive-icon XML so Android cannot substitute or crop a generated foreground layer.
           rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
@@ -57,7 +57,7 @@ jobs:
             density="${spec%%:*}"
             pixels="${spec##*:}"
             mkdir -p "$RES/mipmap-$density"
-            rsvg-convert -w "$pixels" -h "$pixels" brand/wallet-icon.svg > "$RES/mipmap-$density/ic_launcher.png"
+            convert brand/wallet-icon.jpg -resize "${pixels}x${pixels}!" "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
 
