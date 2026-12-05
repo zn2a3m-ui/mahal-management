@@ -42,44 +42,69 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Set the Android launcher app name
+      - name: Set the exact Android app name everywhere
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
+
+          app = "إدارتي المالية"
+          android_ns = "http://schemas.android.com/apk/res/android"
+          manifest = Path("mahal-app/android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          root.set("{" + android_ns + "}label", "@string/app_name")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
           values_dir = Path("mahal-app/android/app/src/main/res")
           updated = 0
           for path in values_dir.glob("values*/strings.xml"):
               tree = ET.parse(path)
               root = tree.getroot()
+              found = False
               for item in root.findall("string"):
                   if item.get("name") == "app_name":
-                      item.text = "إدارتي المالية"
-                      updated += 1
+                      item.text = app
+                      found = True
+              if not found:
+                  ET.SubElement(root, "string", {"name": "app_name"}).text = app
               tree.write(path, encoding="utf-8", xml_declaration=True)
+              updated += 1
           if updated == 0:
-              raise SystemExit("Could not find Android app_name string to update")
-          print(f"Updated app_name in {updated} Android resource file(s)")
+              raise SystemExit("No Android strings.xml resources found")
+          print(f"Set launcher and installer label to: {app}")
+          PY
 
-      - name: Apply the repository brand to Android launcher icons
+      - name: Apply the exact approved wallet artwork to launcher icons
         run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
-          RES="mahal-app/android/app/src/main/res"
-          mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
-          # Resize the exact approved wallet artwork for each Android launcher density.
-          # Use the complete approved brand artwork as a single raster launcher icon.
-          # Remove adaptive-icon XML so Android cannot substitute or crop a generated foreground layer.
-          rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
-          rm -f "$RES/drawable/ic_launcher_foreground.png"
-          for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
-            density="${spec%%:*}"
-            pixels="${spec##*:}"
-            mkdir -p "$RES/mipmap-$density"
-            convert brand/wallet-icon.jpg -resize "${pixels}x${pixels}!" "$RES/mipmap-$density/ic_launcher.png"
-            cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
-          done
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageFile
+          ImageFile.LOAD_TRUNCATED_IMAGES = True
+
+          source = Path("brand/wallet-icon.jpg")
+          clean = Path("/tmp/approved-wallet-icon.png")
+          with Image.open(source) as im:
+              im.load()
+              im.convert("RGB").save(clean, format="PNG", optimize=True)
+
+          res = Path("mahal-app/android/app/src/main/res")
+          (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          (res / "drawable").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap-anydpi-v26/ic_launcher.xml").unlink(missing_ok=True)
+          (res / "mipmap-anydpi-v26/ic_launcher_round.xml").unlink(missing_ok=True)
+          (res / "drawable/ic_launcher_foreground.png").unlink(missing_ok=True)
+
+          for density, pixels in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              with Image.open(clean) as im:
+                  icon = im.resize((pixels,pixels), Image.Resampling.LANCZOS)
+                  icon.save(folder / "ic_launcher.png", format="PNG", optimize=True)
+                  icon.save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
+          print("Applied the approved wallet artwork to all launcher densities.")
+          PY
 
       - name: Build debug APK
         working-directory: mahal-app/android
@@ -102,5 +127,5 @@ jobs:
           gh release create "android-${GITHUB_RUN_NUMBER}" mahal-app.apk \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Android APK build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automatically built Android APK." \
+            --notes "Android APK — app name: إدارتي المالية." \
             --latest
