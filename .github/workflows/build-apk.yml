@@ -49,7 +49,22 @@ jobs:
           RES="mahal-app/android/app/src/main/res"
           mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
           rsvg-convert -w 1024 -h 1024 brand/logo.svg > /tmp/mahal-icon.png
-          sed 's@<rect width="1024" height="1024" rx="230" fill="url(#g)"/>@@' brand/logo.svg > /tmp/mahal-foreground.svg
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          src = ET.parse("brand/logo.svg")
+          root = src.getroot()
+          ns = "{http://www.w3.org/2000/svg}"
+          for node in list(root):
+              if node.tag == ns + "rect" and node.attrib.get("width") == "1024" and node.attrib.get("height") == "1024":
+                  root.remove(node)
+          artwork = ET.Element(ns + "g", {"transform": "translate(194.56 194.56) scale(0.62)"})
+          for node in list(root):
+              if node.tag != ns + "defs":
+                  root.remove(node)
+                  artwork.append(node)
+          root.append(artwork)
+          src.write("/tmp/mahal-foreground.svg", encoding="utf-8", xml_declaration=True)
+          PY
           rsvg-convert -w 432 -h 432 /tmp/mahal-foreground.svg > "$RES/drawable/ic_launcher_foreground.png"
           for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${spec%%:*}"
