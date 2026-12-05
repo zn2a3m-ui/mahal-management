@@ -65,9 +65,12 @@ jobs:
               raise SystemExit(f"Expected exactly one visible h1 title 'إدارة المحل'; found {count}. No APK will be published.")
           path.write_text(updated, encoding="utf-8")
           verify = path.read_text(encoding="utf-8")
-          if "إدارتي المالية" not in verify or "إدارة المحل" in re.sub(r'<h1\b[^>]*>[\s\S]*?</h1>', '', verify, count=1, flags=re.I):
-              raise SystemExit("Post-change title verification failed. No APK will be published.")
-          print("Verified the single in-app h1 title: إدارة المحل -> إدارتي المالية")
+          headings = re.findall(r'<h1\b[^>]*>([\s\S]*?)</h1>', verify, re.I)
+          visible_heading = re.sub(r'<[^>]+>', ' ', headings[0]) if len(headings) == 1 else ''
+          visible_heading = re.sub(r'\s+', ' ', visible_heading).strip()
+          if len(headings) != 1 or "إدارتي المالية" not in visible_heading or "إدارة المحل" in visible_heading:
+              raise SystemExit(f"Post-change h1 verification failed: {visible_heading!r}. No APK will be published.")
+          print(f"Verified the single in-app h1 title: {visible_heading}")
           PY
 
       - name: Install dependencies and prepare Android
