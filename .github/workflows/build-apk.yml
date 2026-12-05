@@ -49,23 +49,10 @@ jobs:
           RES="mahal-app/android/app/src/main/res"
           mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
           rsvg-convert -w 1024 -h 1024 brand/logo.svg > /tmp/mahal-icon.png
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          src = ET.parse("brand/logo.svg")
-          root = src.getroot()
-          ns = "{http://www.w3.org/2000/svg}"
-          for node in list(root):
-              if node.tag == ns + "rect" and node.attrib.get("width") == "1024" and node.attrib.get("height") == "1024":
-                  root.remove(node)
-          artwork = ET.Element(ns + "g", {"transform": "translate(-128 -106.75) scale(1.25)"})
-          for node in list(root):
-              if node.tag != ns + "defs":
-                  root.remove(node)
-                  artwork.append(node)
-          root.append(artwork)
-          src.write("/tmp/mahal-foreground.svg", encoding="utf-8", xml_declaration=True)
-          PY
-          rsvg-convert -w 432 -h 432 /tmp/mahal-foreground.svg > "$RES/drawable/ic_launcher_foreground.png"
+          # Use the complete approved brand artwork as a single raster launcher icon.
+          # Remove adaptive-icon XML so Android cannot substitute or crop a generated foreground layer.
+          rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
+          rm -f "$RES/drawable/ic_launcher_foreground.png"
           for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${spec%%:*}"
             pixels="${spec##*:}"
@@ -73,16 +60,6 @@ jobs:
             rsvg-convert -w "$pixels" -h "$pixels" brand/logo.svg > "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
-          cat > "$RES/values/ic_launcher_background.xml" <<'EOF'
-          <resources><color name="ic_launcher_background">#0A4F4A</color></resources>
-          EOF
-          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
 
       - name: Build debug APK
         working-directory: mahal-app/android
